@@ -172,9 +172,27 @@ function setupEventListeners() {
     // 윈도우 리사이즈 이벤트
     window.addEventListener('resize', handleWindowResize);
     
-    // 음성 목록 로드 이벤트
-    if (speechSynthesis) {
+    // 음성 목록 로드 이벤트 (브라우저 호환성을 위한 다중 접근법)
+    if ('speechSynthesis' in window) {
+        // 방법 1: voiceschanged 이벤트 (Chrome, Firefox)
         speechSynthesis.addEventListener('voiceschanged', loadVoices);
+        
+        // 방법 2: 즉시 로드 시도 (Safari 등)
+        setTimeout(loadVoices, 100);
+        
+        // 방법 3: 페이지 로드 완료 후 재시도
+        if (document.readyState === 'complete') {
+            setTimeout(loadVoices, 500);
+        } else {
+            window.addEventListener('load', () => {
+                setTimeout(loadVoices, 500);
+            });
+        }
+        
+        console.log('TTS 초기화 완료');
+    } else {
+        console.error('이 브라우저는 Speech Synthesis를 지원하지 않습니다');
+        showVoiceLoadError();
     }
 }
 
@@ -577,76 +595,151 @@ window.SpeechTimeCalculator = SpeechTimeCalculator;
 
 // 사용 가능한 음성 목록 로드
 function loadVoices() {
-    if (!speechSynthesis) return;
-    
-    try {
-        availableVoices = speechSynthesis.getVoices();
-        console.log('사용 가능한 음성 개수:', availableVoices.length);
-        
-        if (voiceSelect && availableVoices.length > 0) {
-            voiceSelect.innerHTML = '<option value="">기본 음성</option>';
-            
-            // 한국어 음성 우선 표시
-            const koreanVoices = availableVoices.filter(voice => 
-                voice.lang.toLowerCase().includes('ko') || 
-                voice.name.toLowerCase().includes('korean') ||
-                voice.lang.toLowerCase().includes('kr')
-            );
-            
-            const englishVoices = availableVoices.filter(voice => 
-                voice.lang.toLowerCase().includes('en') && 
-                !koreanVoices.includes(voice)
-            );
-            
-            const otherVoices = availableVoices.filter(voice => 
-                !koreanVoices.includes(voice) && !englishVoices.includes(voice)
-            );
-            
-            // 한국어 음성 추가
-            if (koreanVoices.length > 0) {
-                const koreanGroup = document.createElement('optgroup');
-                koreanGroup.label = '한국어 음성';
-                koreanVoices.forEach((voice) => {
-                    const option = document.createElement('option');
-                    option.value = availableVoices.indexOf(voice);
-                    option.textContent = `${voice.name} (${voice.lang})`;
-                    koreanGroup.appendChild(option);
-                });
-                voiceSelect.appendChild(koreanGroup);
-                console.log('한국어 음성 추가됨:', koreanVoices.length);
-            }
-            
-            // 영어 음성 추가
-            if (englishVoices.length > 0) {
-                const englishGroup = document.createElement('optgroup');
-                englishGroup.label = '영어 음성';
-                englishVoices.forEach((voice) => {
-                    const option = document.createElement('option');
-                    option.value = availableVoices.indexOf(voice);
-                    option.textContent = `${voice.name} (${voice.lang})`;
-                    englishGroup.appendChild(option);
-                });
-                voiceSelect.appendChild(englishGroup);
-            }
-            
-            // 기타 음성 추가
-            if (otherVoices.length > 0) {
-                const otherGroup = document.createElement('optgroup');
-                otherGroup.label = '기타 언어';
-                otherVoices.forEach((voice) => {
-                    const option = document.createElement('option');
-                    option.value = availableVoices.indexOf(voice);
-                    option.textContent = `${voice.name} (${voice.lang})`;
-                    otherGroup.appendChild(option);
-                });
-                voiceSelect.appendChild(otherGroup);
-            }
-        } else if (availableVoices.length === 0) {
-            console.warn('사용 가능한 음성이 없습니다');
-        }
-    } catch (error) {
-        console.error('음성 목록 로드 중 오류:', error);
+    if (!speechSynthesis) {
+        console.error('speechSynthesis가 지원되지 않습니다');
+        return;
     }
+    
+    // 음성 목록을 여러 번 시도하여 로드 (브라우저 호환성)
+    let attempts = 0;
+    const maxAttempts = 5;
+    
+    function tryLoadVoices() {
+        attempts++;
+        console.log(`음성 목록 로드 시도 ${attempts}/${maxAttempts}`);
+        
+        try {
+            availableVoices = speechSynthesis.getVoices();
+            
+            if (availableVoices.length > 0) {
+                console.log('음성 목록 로드 성공:', availableVoices.length, '개');
+                setupVoiceSelect();
+                return;
+            }
+            
+            if (attempts < maxAttempts) {
+                // 브라우저에 따라 음성 로드에 시간이 걸릴 수 있음
+                setTimeout(tryLoadVoices, 200 * attempts);
+            } else {
+                console.warn('음성 목록 로드 실패 - 최대 시도 횟수 초과');
+                showVoiceLoadError();
+            }
+        } catch (error) {
+            console.error('음성 목록 로드 중 오류:', error);
+            if (attempts < maxAttempts) {
+                setTimeout(tryLoadVoices, 500);
+            } else {
+                showVoiceLoadError();
+            }
+        }
+    }
+    
+    tryLoadVoices();
+}
+
+// 음성 선택 옵션 설정
+function setupVoiceSelect() {
+    try {
+        console.log('음성 선택 옵션 설정 중...');
+        
+        if (!voiceSelect || availableVoices.length === 0) {
+            console.warn('voiceSelect 요소가 없거나 음성 목록이 비어있음');
+            return;
+        }
+        
+        voiceSelect.innerHTML = '<option value="">기본 음성</option>';
+        
+        // 한국어 음성 우선 표시
+        const koreanVoices = availableVoices.filter(voice => 
+            voice.lang.toLowerCase().includes('ko') || 
+            voice.name.toLowerCase().includes('korean') ||
+            voice.lang.toLowerCase().includes('kr')
+        );
+        
+        const englishVoices = availableVoices.filter(voice => 
+            voice.lang.toLowerCase().includes('en') && 
+            !koreanVoices.includes(voice)
+        );
+        
+        const otherVoices = availableVoices.filter(voice => 
+            !koreanVoices.includes(voice) && !englishVoices.includes(voice)
+        );
+        
+        // 한국어 음성 추가
+        if (koreanVoices.length > 0) {
+            const koreanGroup = document.createElement('optgroup');
+            koreanGroup.label = '한국어 음성';
+            koreanVoices.forEach((voice) => {
+                const option = document.createElement('option');
+                option.value = availableVoices.indexOf(voice);
+                option.textContent = `${voice.name} (${voice.lang})`;
+                koreanGroup.appendChild(option);
+            });
+            voiceSelect.appendChild(koreanGroup);
+            console.log('한국어 음성 추가됨:', koreanVoices.length, '개');
+        }
+        
+        // 영어 음성 추가
+        if (englishVoices.length > 0) {
+            const englishGroup = document.createElement('optgroup');
+            englishGroup.label = '영어 음성';
+            englishVoices.forEach((voice) => {
+                const option = document.createElement('option');
+                option.value = availableVoices.indexOf(voice);
+                option.textContent = `${voice.name} (${voice.lang})`;
+                englishGroup.appendChild(option);
+            });
+            voiceSelect.appendChild(englishGroup);
+            console.log('영어 음성 추가됨:', englishVoices.length, '개');
+        }
+        
+        // 기타 음성 추가
+        if (otherVoices.length > 0) {
+            const otherGroup = document.createElement('optgroup');
+            otherGroup.label = '기타 언어';
+            otherVoices.forEach((voice) => {
+                const option = document.createElement('option');
+                option.value = availableVoices.indexOf(voice);
+                option.textContent = `${voice.name} (${voice.lang})`;
+                otherGroup.appendChild(option);
+            });
+            voiceSelect.appendChild(otherGroup);
+            console.log('기타 음성 추가됨:', otherVoices.length, '개');
+        }
+        
+        // 음성 선택 활성화
+        voiceSelect.disabled = false;
+        
+        // TTS 버튼도 활성화
+        if (playBtn) {
+            playBtn.disabled = false;
+            playBtn.innerHTML = '<i class="fas fa-play"></i> 재생';
+            playBtn.title = '텍스트를 음성으로 읽기';
+        }
+        
+        console.log('음성 선택 옵션 설정 완료');
+        
+    } catch (error) {
+        console.error('음성 선택 옵션 설정 중 오류:', error);
+        showVoiceLoadError();
+    }
+}
+
+// 음성 로드 실패 시 사용자에게 알림
+function showVoiceLoadError() {
+    if (voiceSelect) {
+        voiceSelect.innerHTML = '<option value="">음성을 불러올 수 없음</option>';
+        voiceSelect.disabled = true;
+    }
+    
+    // TTS 버튼들도 비활성화
+    if (playBtn) {
+        playBtn.disabled = true;
+        playBtn.innerHTML = '<i class="fas fa-exclamation-triangle"></i> 음성 불가';
+        playBtn.title = '음성 합성 기능을 사용할 수 없습니다';
+    }
+    
+    console.warn('TTS 기능이 비활성화되었습니다 - 음성 로드 실패');
 }
 
 // TTS 버튼 상태 업데이트
@@ -682,16 +775,27 @@ function updateVoiceSettings() {
 function playText() {
     console.log('playText 함수 호출됨');
     
-    if (!speechSynthesis) {
+    // 브라우저 지원 확인
+    if (!('speechSynthesis' in window)) {
         console.error('Speech Synthesis가 지원되지 않습니다');
-        alert('브라우저가 음성 합성을 지원하지 않습니다.');
+        alert('이 브라우저는 음성 합성을 지원하지 않습니다.\nChrome, Firefox, Safari 최신 버전을 사용해주세요.');
         return;
     }
     
+    // 텍스트 확인
     if (!speechText || !speechText.value.trim()) {
         console.error('재생할 텍스트가 없습니다');
-        alert('재생할 텍스트가 없습니다.');
+        alert('재생할 텍스트를 입력해주세요.');
         return;
+    }
+    
+    // 텍스트 길이 확인
+    const text = speechText.value.trim();
+    if (text.length > 5000) {
+        console.warn('텍스트가 너무 깁니다');
+        if (!confirm('텍스트가 5000자를 초과합니다. 재생 시간이 매우 길어질 수 있습니다.\n계속하시겠습니까?')) {
+            return;
+        }
     }
     
     // 이미 재생 중인 경우 재시작
@@ -701,11 +805,23 @@ function playText() {
         // 잠시 대기 후 재시작
         setTimeout(() => {
             startPlayback();
-        }, 100);
+        }, 200);
         return;
     }
     
-    startPlayback();
+    // 사용자 인터랙션 확인 (HTTPS에서 필요)
+    try {
+        // 빈 utterance로 테스트
+        const testUtterance = new SpeechSynthesisUtterance('');
+        testUtterance.volume = 0;
+        speechSynthesis.speak(testUtterance);
+        speechSynthesis.cancel();
+        
+        startPlayback();
+    } catch (error) {
+        console.error('음성 합성 초기화 오류:', error);
+        alert('음성 합성을 초기화할 수 없습니다.\n페이지를 새로고침하고 다시 시도해주세요.');
+    }
 }
 
 // 재생 시작 함수
@@ -997,16 +1113,49 @@ function playTextChunks(chunks, currentIndex) {
         };
         
         currentUtterance = utterance;
-        speechSynthesis.speak(utterance);
         
-        // 재생 시작 확인 (5초 후 시작되지 않으면 오류로 간주)
-        setTimeout(() => {
-            if (currentUtterance === utterance && !speechSynthesis.speaking && !speechSynthesis.pending) {
-                console.error('음성 재생이 시작되지 않음');
-                resetTTSButtons();
-                alert('음성 재생을 시작할 수 없습니다. 브라우저 설정을 확인하거나 페이지를 새로고침해보세요.');
-            }
-        }, 5000);
+        // 브라우저별 호환성을 위한 음성 큐 초기화
+        try {
+            speechSynthesis.cancel(); // 기존 음성 정리
+            
+            // 짧은 지연 후 재생 (브라우저 호환성)
+            setTimeout(() => {
+                speechSynthesis.speak(utterance);
+                console.log(`청크 ${currentIndex + 1} 재생 시작 시도`);
+            }, 100);
+            
+        } catch (speakError) {
+            console.error('음성 재생 시도 중 오류:', speakError);
+            throw speakError;
+        }
+        
+        // 재생 시작 확인 (3초 후 시작되지 않으면 재시도)
+        let retryCount = 0;
+        const maxRetries = 2;
+        
+        const checkPlayback = () => {
+            setTimeout(() => {
+                if (currentUtterance === utterance && !speechSynthesis.speaking && !speechSynthesis.pending) {
+                    retryCount++;
+                    console.warn(`음성 재생 시작 실패 (${retryCount}/${maxRetries + 1})`);
+                    
+                    if (retryCount <= maxRetries) {
+                        console.log('음성 재생 재시도...');
+                        speechSynthesis.cancel();
+                        setTimeout(() => {
+                            speechSynthesis.speak(utterance);
+                        }, 200);
+                        checkPlayback(); // 재귀적으로 재시도
+                    } else {
+                        console.error('음성 재생이 시작되지 않음 - 최대 재시도 횟수 초과');
+                        resetTTSButtons();
+                        alert('음성 재생을 시작할 수 없습니다.\n\n해결 방법:\n1. 페이지를 새로고침해보세요\n2. 다른 브라우저를 사용해보세요\n3. 시스템 음성 설정을 확인해보세요');
+                    }
+                }
+            }, 3000);
+        };
+        
+        checkPlayback();
         
     } catch (error) {
         console.error(`청크 ${currentIndex + 1} 처리 중 예외 발생:`, error);

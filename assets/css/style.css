@@ -1514,3 +1514,367 @@ html {
 .loading {
     animation: pulse 1.5s infinite;
 }
+
+/* ========== Stamp Maker Styles ========== */
+
+/* Stamp Section */
+.stamp-section {
+    padding: 4rem 0;
+    background-color: var(--gray-light);
+}
+
+.stamp-container {
+    max-width: 1400px;
+    margin: 0 auto;
+}
+
+/* Settings Panel */
+.stamp-settings-panel {
+    background: var(--white);
+    border-radius: var(--border-radius);
+    box-shadow: var(--shadow);
+    max-width: 400px;
+    margin: 0 auto;
+}
+
+.stamp-settings-panel h3 {
+    color: var(--primary-color);
+    font-size: 1.3rem;
+    font-weight: 600;
+    margin-bottom: 1.5rem;
+    border-bottom: 2px solid var(--secondary-color);
+    padding-bottom: 0.5rem;
+}
+
+.setting-group {
+    margin-bottom: 1.5rem;
+}
+
+.setting-group label {
+    display: block;
+    font-weight: 600;
+    color: var(--dark);
+    margin-bottom: 0.5rem;
+}
+
+/* Text Input */
+.stamp-text-input {
+    width: 100%;
+    padding: 0.75rem;
+    border: 2px solid var(--gray-light);
+    border-radius: var(--border-radius);
+    font-size: 1rem;
+    transition: var(--transition);
+}
+
+.stamp-text-input:focus {
+    outline: none;
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 3px rgba(34, 186, 187, 0.2);
+}
+
+/* Shape Options */
+.shape-options {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.shape-option {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    cursor: pointer;
+    padding: 0.75rem;
+    border: 2px solid var(--gray-light);
+    border-radius: var(--border-radius);
+    transition: var(--transition);
+    flex: 1;
+    min-width: 0;
+}
+
+.shape-option:hover {
+    border-color: var(--primary-color);
+    background-color: rgba(34, 186, 187, 0.05);
+}
+
+.shape-option input[type="radio"] {
+    display: none;
+}
+
+.shape-option input[type="radio"]:checked + .shape-preview + .shape-label {
+    color: var(--primary-color);
+    font-weight: 600;
+}
+
+.shape-option input[type="radio"]:checked ~ * {
+    color: var(--primary-color);
+}
+
+.shape-option:has(input[type="radio"]:checked) {
+    border-color: var(--primary-color);
+    background-color: rgba(34, 186, 187, 0.1);
+}
+
+.shape-preview {
+    font-size: 2rem;
+    margin-bottom: 0.5rem;
+}
+
+.shape-label {
+    font-size: 0.9rem;
+    font-weight: 500;
+    transition: var(--transition);
+}
+
+/* Size Controls */
+.size-controls, .border-controls {
+    margin-bottom: 0.5rem;
+}
+
+.size-display, .border-display {
+    background: var(--primary-color);
+    color: var(--white);
+    padding: 0.3rem 0.8rem;
+    border-radius: var(--border-radius);
+    font-weight: 600;
+    min-width: 70px;
+    text-align: center;
+    display: inline-block;
+}
+
+/* Color Input Group */
+.color-input-group {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+}
+
+.form-control-color {
+    width: 60px;
+    height: 40px;
+    border: 2px solid var(--gray-light);
+    border-radius: var(--border-radius);
+    cursor: pointer;
+    transition: var(--transition);
+}
+
+.form-control-color:focus {
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 3px rgba(34, 186, 187, 0.2);
+}
+
+.color-hex-input {
+    flex: 1;
+    padding: 0.5rem;
+    border: 2px solid var(--gray-light);
+    border-radius: var(--border-radius);
+    font-family: monospace;
+    text-transform: uppercase;
+    transition: var(--transition);
+}
+
+.color-hex-input:focus {
+    outline: none;
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 3px rgba(34, 186, 187, 0.2);
+}
+
+/* Stamp Actions */
+.stamp-actions {
+    margin-top: 2rem;
+}
+
+.stamp-actions .btn {
+    transition: var(--transition);
+}
+
+.stamp-actions .btn i {
+    margin-right: 0.5rem;
+}
+
+/* Preview Panel */
+.stamp-preview-panel {
+    background: var(--white);
+    border-radius: var(--border-radius);
+    box-shadow: var(--shadow);
+}
+
+.preview-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.5rem;
+}
+
+.preview-header h3 {
+    color: var(--primary-color);
+    font-size: 1.3rem;
+    font-weight: 600;
+    margin: 0;
+}
+
+.preview-actions .btn {
+    min-width: 150px;
+}
+
+/* Canvas Preview */
+.preview-container {
+    min-height: 500px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+.canvas-wrapper {
+    background: var(--white);
+    border: 2px dashed var(--gray-light);
+    border-radius: var(--border-radius);
+    padding: 2rem;
+    margin-bottom: 1rem;
+    transition: var(--transition);
+}
+
+.canvas-wrapper:has(.stamp-canvas[data-generated="true"]) {
+    border-color: var(--primary-color);
+    border-style: solid;
+    background: linear-gradient(45deg, transparent 24%, var(--gray-light) 25%, var(--gray-light) 26%, transparent 27%, transparent 74%, var(--gray-light) 75%, var(--gray-light) 76%, transparent 77%), 
+                linear-gradient(45deg, transparent 24%, var(--gray-light) 25%, var(--gray-light) 26%, transparent 27%, transparent 74%, var(--gray-light) 75%, var(--gray-light) 76%, transparent 77%);
+    background-size: 20px 20px;
+    background-position: 0 0, 10px 10px;
+}
+
+.stamp-canvas {
+    max-width: 100%;
+    max-height: 400px;
+    width: auto;
+    height: auto;
+    border-radius: var(--border-radius);
+    box-shadow: var(--shadow);
+}
+
+.preview-message {
+    color: var(--gray-medium);
+    font-style: italic;
+}
+
+.preview-message i {
+    margin-right: 0.5rem;
+}
+
+/* Guide Section */
+.stamp-guide-section {
+    padding: 4rem 0;
+    background-color: var(--white);
+}
+
+.guide-grid {
+    max-width: 1200px;
+    margin: 0 auto;
+}
+
+.guide-card {
+    background: var(--white);
+    transition: var(--transition);
+    border: 2px solid transparent;
+}
+
+.guide-card:hover {
+    transform: translateY(-5px);
+    box-shadow: var(--shadow-hover);
+    border-color: var(--primary-color);
+}
+
+.step-number {
+    font-size: 1.2rem;
+    font-weight: 700;
+}
+
+.guide-card h5 {
+    color: var(--primary-color);
+    font-weight: 600;
+}
+
+/* Features Section */
+.stamp-features-section {
+    padding: 4rem 0;
+    background-color: var(--gray-light);
+}
+
+/* Responsive Design for Stamp Maker */
+@media (max-width: 768px) {
+    .stamp-container {
+        gap: 1.5rem;
+    }
+
+    .stamp-settings-panel,
+    .stamp-preview-panel {
+        max-width: none;
+        margin: 0;
+    }
+
+    .shape-options {
+        gap: 0.25rem;
+    }
+
+    .shape-option {
+        padding: 0.5rem;
+    }
+
+    .shape-preview {
+        font-size: 1.2rem;
+    }
+
+    .shape-label {
+        font-size: 0.8rem;
+    }
+
+    .color-input-group {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .form-control-color {
+        width: 100%;
+        height: 50px;
+    }
+
+    .stamp-actions {
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+
+    .canvas-wrapper {
+        padding: 1rem;
+    }
+
+    .preview-actions .btn {
+        min-width: auto;
+        width: 100%;
+    }
+}
+
+@media (max-width: 480px) {
+    .stamp-section {
+        padding: 2rem 0;
+    }
+
+    .stamp-settings-panel .card-body,
+    .stamp-preview-panel .card-body {
+        padding: 1.5rem !important;
+    }
+
+    .shape-options {
+        flex-direction: column;
+    }
+
+    .guide-grid .col-lg-2 {
+        min-width: 50%;
+    }
+
+    .step-number {
+        width: 35px !important;
+        height: 35px !important;
+        font-size: 1rem;
+    }
+}
